@@ -1,0 +1,282 @@
+MASM ISA  (r = r0..r7 | tmp | sp | fp; wasm has no sp/fp)
+
+==============================================================================
+COMMON ISA  -  assembles identically on all 5 architectures
+  (masm behaves like a single assembly language: same line, 8 targets)
+==============================================================================
+arithmetic:
+  add       r, r | r, imm
+  sub       r, r | r, imm
+  mul       r, r | r, imm
+  imul      r, r | r, imm
+  div       r, r
+  idiv      r, r
+logic:
+  and       r, r | r, imm
+  or        r, r | r, imm
+  xor       r, r | r, imm
+  cmp       r, r
+  test      r, r
+shift:
+  shl       r, r | r, imm
+  shr       r, r | r, imm
+  sar       r, r | r, imm
+data movement:
+  mov       r, r | r, imm
+control flow:
+  jmp       label
+  ret       -
+conditional branch:  j<cond> label
+  je jz jne jnz jb jc jnae jae jnb jnc jbe jna ja jnbe jl jnge jge jnl jle jng jg jnle
+system:
+  nop       -
+other:
+  ldr       r, label
+  lea       r, label
+  mod       r, r
+  udiv      r, r
+  umod      r, r
+
+3-operand:  j<cond> r, r, label  |  j<cond> r, imm, label   (all archs)
+base+offset memory:  lod rA, rB, imm   sto rA, rB, imm   (x86/arm/arm64/riscv)
+absolute memory:     load/str r, imm                      (x86/arm/arm64/riscv)
+
+==============================================================================
+COMMON ISA (except wasm)  -  identical on x86/x86-32, arm, arm64, riscv
+==============================================================================
+arithmetic:
+  inc       r
+  dec       r
+  neg       r
+  not       r
+data movement:
+  xchg      r, r
+stack:
+  push      r
+  pop       r
+memory/addressing:
+  load      r, label | r, imm
+  str       r, label | r, imm
+call/system:
+  call      imm | label | r
+  syscall   -
+  int       imm
+condition flag:  set<cond> r
+  sete setz setne setnz setb setc setnae setae setnb setnc setbe setna seta setnbe setl setnge setge setnl setle setng setg setnle
+
+==============================================================================
+X86_64/X86  -  arch specific
+------------------------------------------------------------------------------
+  j<cond> extra: js jns jo jno jp jpe jnp jpo
+  set<cond>: sete setz setne setnz setb setc setnae setae setnb setnc setbe setna seta setnbe sets setns setl setnge setge setnl setle setng setg setnle
+  cmov<cond> r, r: cmova cmovae cmovb cmovbe cmovc cmove cmovg cmovge cmovl cmovle cmovna cmovnae cmovnb cmovnbe cmovnc cmovne cmovng cmovnge cmovnl cmovnle cmovno cmovnp cmovns cmovnz cmovo cmovp cmovpe cmovpo cmovs cmovz
+  adc         r, r | r, imm
+  bsf         r, r
+  bsr         r, r
+  bswap       r
+  bt          r, r | r, imm
+  btc         r, r | r, imm
+  btr         r, r | r, imm
+  bts         r, r | r, imm
+  cbw         -
+  cdq         -
+  cdqe        -
+  clc         -
+  cld         -
+  cli         -
+  cmc         -
+  cmp         r, r | r, imm
+  cmpsb       -
+  cmpsd       -
+  cmpsq       -
+  cmpsw       -
+  cmpxchg     r, r
+  cpuid       -
+  cqo         -
+  cwd         -
+  cwde        -
+  div         r | r, r | r, imm
+  emms        -
+  endbr32     -
+  endbr64     -
+  fwait       -
+  hlt         -
+  idiv        r | r, r | r, imm
+  imul        r | r, r | r, imm
+  in          r, r
+  int3        -
+  iret        -
+  iretd       -
+  iretq       -
+  jmp         imm | label
+  lahf        -
+  ldr         r, label | r, imm
+  lea         r, label | r, imm
+  leave       -
+  lfence      -
+  lod         r, r
+  lodsb       -
+  lodsd       -
+  lodsq       -
+  lodsw       -
+  lzcnt       r, r
+  masmint     -
+  masmsys     -
+  mfence      -
+  mod         r, r | r, imm
+  movsb       -
+  movsd       -
+  movsq       -
+  movsw       -
+  movsx       r, r
+  movsxd      r, r
+  movzx       r, r
+  mul         r | r, r | r, imm
+  out         r, r
+  pause       -
+  popcnt      r, r
+  popf        -
+  popfq       -
+  pushf       -
+  pushfq      -
+  rcl         r, r | r, imm
+  rcr         r, r | r, imm
+  rdpmc       -
+  rdtsc       -
+  rdtscp      -
+  rep_movsb   -
+  rep_movsq   -
+  rep_stosb   -
+  rep_stosq   -
+  retf        -
+  rol         r, r | r, imm
+  ror         r, r | r, imm
+  sahf        -
+  sal         r, r | r, imm
+  sbb         r, r | r, imm
+  scasb       -
+  scasd       -
+  scasq       -
+  scasw       -
+  serialize   -
+  setno       r
+  setnp       r
+  seto        r
+  setp        r
+  setpe       r
+  setpo       r
+  sfence      -
+  stc         -
+  std         -
+  sti         -
+  sto         r, r
+  stosb       -
+  stosd       -
+  stosq       -
+  stosw       -
+  swc         -
+  sysenter    -
+  sysexit     -
+  sysret      -
+  test        r, r | r, imm
+  tzcnt       r, r
+  ud2         -
+  udiv        r, r | r, imm
+  umod        r, r | r, imm
+  wait        -
+  xadd        r, r
+  xgetbv      -
+  xlat        -
+
+==============================================================================
+X86 REAL MODE  -  [REAL] region encodings (16 bit, is_priv)
+------------------------------------------------------------------------------
+  j<cond> extra: js jns
+  b           label
+  cli         -
+  cmp         r, r | r, imm
+  hlt         -
+  in          r, r
+  lod         r, r
+  mov         r, label | r, r | r, imm
+  out         r, r
+  sti         -
+  sto         r, r
+  swc         -
+  test        r, r | r, imm
+
+==============================================================================
+ARM  -  arch specific
+------------------------------------------------------------------------------
+  j<cond> extra: js jns jo jno
+  set<cond>: sete setz setne setnz setb setc setnae setae setnb setnc setbe setna seta setnbe sets setns setl setnge setge setnl setle setng setg setnle
+  adc         r, r | r, imm
+  b           imm | label
+  bl          imm | label
+  cmp         r, r | r, imm
+  jmp         imm | label
+  leave       -
+  rol         r, r | r, imm
+  ror         r, r | r, imm
+  sal         r, r | r, imm
+  sbb         r, r | r, imm
+  setno       r
+  seto        r
+  test        r, r | r, imm
+
+==============================================================================
+ARM64  -  arch specific
+------------------------------------------------------------------------------
+  j<cond> extra: js jns jo jno
+  set<cond>: sete setz setne setnz setb setc setnae setae setnb setnc setbe setna seta setnbe sets setns setl setnge setge setnl setle setng setg setnle
+  cmov<cond> r, r: cmova cmovae cmovb cmovbe cmovc cmove cmovg cmovge cmovl cmovle cmovna cmovnae cmovnb cmovnbe cmovnc cmovne cmovng cmovnge cmovnl cmovnle cmovno cmovns cmovnz cmovo cmovs cmovz
+  b           imm | label
+  bl          imm | label
+  cdqe        r, r
+  cmp         r, r | r, imm
+  jmp         imm | label
+  lod         r, r
+  movsx       r, r
+  movsxd      r, r
+  movzx       r, r
+  rol         r, r | r, imm
+  ror         r, r | r, imm
+  sal         r, r | r, imm
+  setno       r
+  seto        r
+  sto         r, r
+  test        r, r | r, imm
+
+==============================================================================
+RISCV  -  arch specific
+------------------------------------------------------------------------------
+  set<cond>: sete setz setne setnz setb setc setnae setae setnb setnc setbe setna seta setnbe setl setnge setge setnl setle setng setg setnle
+  b           imm | label
+  bl          imm | label
+  cmp         r, r | r, imm
+  jmp         imm | label
+  leave       -
+  lod         r, r
+  sto         r, r
+
+==============================================================================
+WASM  -  arch specific
+------------------------------------------------------------------------------
+  j<cond> extra: js jns
+  b           label
+  call        *, *   [wasm rejects]
+  div         r, r | r, imm
+  idiv        r, r | r, imm
+
+==============================================================================
+SYNTAX  (single syntax, all archs)
+------------------------------------------------------------------------------
+  memory:   load/str r, label | r, imm     lod/sto r, r | r, r, imm
+  sld r, r[, imm]  sign-extending load (byte/word, C char/short promotion)
+  call r     register-indirect call (function pointers: blr/jalr/call reg)
+  data:     string/constr "..."   resb/resq n   db/dw/dd/dq v, ...
+  preprocessor: #include #define #ifdef #ifndef #else #endif #export #extern
+  kernel:   [REAL] [FAKE] [CPU-ENTRY]  swc masmint masmsys
+            .InterruptEntry .SyscallEntry   (x86-32 + [REAL] only)
+  builtins: ARCH_*  FORMAT_* are predefined
+  comments: ; to end of line, .globl is rejected (use #export)
