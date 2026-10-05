@@ -1,52 +1,48 @@
-# format/ — obje yazıcı modülleri
+# format/ — object writer modules
 
-Her dosya bir format modülüdür: kendi arch listesi (`arch_registry`) ve her
-arch için reloc tablosu (`rel_registry`) burada yaşar. Bir arch eklemek
-mevcut formatlara dokunmayı gerektirmez; ilgilenen format listesine bir
-satır ekler.
+Each file is a format module: its own architecture list (`arch_registry`) and the
+relocation table for each architecture (`rel_registry`) reside here. Adding
+an architecture does not require modifying existing formats; one simply adds
+a line to the relevant format list.
 
-| modül | çıktı | desteklediği arch'lar |
+| module | output | supported architectures |
 |---|---|---|
-| `elf.h` | elf64 (RELA) + elf32 (REL; rv32gc istisnası RELA) | x86_64, x86, arm, arm64, rv32gc, rv64gc |
-| `coff.h` | COFF obje, gömülü addend | x86_64, x86, arm, arm64 |
-| `macho.h` | Mach-O obje (MH_OBJECT) | x86_64, arm64 |
-| `bin.h` | düz ikili (text+rodata+data), reloc'lar statik gömülür | x86_64, x86, arm, arm64 |
-| `wasm.h` | wasm modülü, `main` export | wasm32, wasm64 |
+| `elf.h` | elf64 (RELA) + elf32 (REL; RELA for rv32gc) | x86_64, x86, arm, arm64, rv32gc, rv64gc |
+| `coff.h` | COFF object, embedded addend | x86_64, x86, arm, arm64 |
+| `macho.h` | Mach-O object (MH_OBJECT) | x86_64, arm64 |
+| `bin.h` | flat binary (text+rodata+data), relocations statically embedded | x86_64, x86, arm, arm64 |
+| `wasm.h` | wasm module, `main` export | wasm32, wasm64 |
 
-## Ortak desen
+## Common pattern
 
 ```c
 static const rdesc coff_arm_rt[NREL] = {
-    {0, 0}, {0, 0}, {32, 1}, {24, 3}, {24, 3}, ...};
+{0, 0}, {0, 0}, {32, 1}, {24, 3}, {24, 3}, ...};
 
 static void coff_register(void) __attribute__((constructor));
 static void coff_register(void) {
-  format_machine_info_t *infos = NULL;
-  FMT_MACHINE(c3, "arm", 0x1C0, coff_arm_rt);
-  ...
-  static format_module_t m = {"coff", NULL};
-  m.format_machine_info_arr = infos;
-  register_format_module(&m, coff_link);
+format_machine_info_t *infos = NULL; 
+FMT_MACHINE(c3, "arm", 0x1C0, coff_arm_rt); 
+...
+static format_module_t m = {"coff", NULL}; m.format_machine_info_arr = infos; 
+register_format_module(&m, coff_link);
 }
 ```
 
-`rdesc { bits, info }`: `bits` reloc'un gömüldüğü alan genişliği (32/24/26/
-21/19, 0 = desteklenmiyor), `info` formatın reloc numarası (ör. ELF
-R_ARM_ABS32 = 2, COFF IMAGE_REL_ARM_ADDR32 = 1). `rel_embed_fm` addend'i
-alana yazar; ELF32-REL, COFF, Mach-O ve bin aynı fonksiyonu kullanır.
+`rdesc { bits, info }`: `bits` is the width of the field where the relocation is embedded (32/24/26/21/19, 0 = unsupported), and `info` is the format's relocation number (e.g., ELF R_ARM_ABS32 = 2, COFF IMAGE_REL_ARM_ADDR32 = 1). `rel_embed_fm` writes the addend into the field; ELF32-REL, COFF, Mach-O, and bin all use the same function.
 
-## Örnek: aynı kaynak, dört format
+## Example: same source, four formats
 
 ```asm
 .section .rodata
 msg:
-    string "fmt\n"
+string "fmt\n"
 
 .section .text
 #export _start
 _start:
-    ldr r2, msg
-    ret
+ldr r2, msg
+ret
 ```
 
 ```
@@ -56,6 +52,6 @@ masm ornek.s -a arm64  -f macho -o a.o
 masm ornek.s -a x86    -f bin   -a a.bin
 ```
 
-Reloc'lar formatın tablosundan çekilir; `ldr r2, msg` elf64'de
-R_X86_64_PC32, coff'ta IMAGE_REL_AMD64_REL32, macho'da X86_64_RELOC_SIGNED
-olur ve addend her seferinde doğru şekilde gömülür.
+Relocations are drawn from the format's table; `ldr r2, msg` becomes
+R_X86_64_PC32 in elf64, IMAGE_REL_AMD64_REL32 in coff, and X86_64_RELOC_SIGNED
+in macho, with the addend correctly embedded in each case.
