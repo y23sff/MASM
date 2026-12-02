@@ -79,6 +79,9 @@ just create a new pull request but you should strictly:
 
 * if you created a new module please write examples for that
 
+# AI USAGE
+do not use ai in this project expect some lazy job such as creating table for the encoder do not cross the line
+
 # LICENSE
 this project is under the GPLv3 license
 
